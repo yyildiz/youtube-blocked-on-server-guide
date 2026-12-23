@@ -2,6 +2,21 @@
 
 A practical guide to the single most common surprise when you take `yt-dlp` or a YouTube transcript library (`youtube-transcript-api`, the `youtube-transcript` npm package) from your laptop to a cloud server, a container, a CI job, or an agent sandbox: **it worked locally, and now YouTube returns nothing, a 403, a 429, or an empty transcript.**
 
+## Short answer
+
+The failure is almost always **IP reputation**: your server's datacenter IP gets challenged or blocked where your laptop's home connection doesn't. Your code didn't change; the environment did.
+
+Free fixes first, and they often work:
+
+1. **Update** yt-dlp (nightly channel) and your transcript library. Most "suddenly broken" reports are fixed by this alone.
+2. **Back off** when the error is `429`. That's a rate limit, not a hard block.
+3. **Supply cookies** from a signed-in browser for the bot check, and a **PO token** for empty transcripts. Both are patches that expire and need upkeep.
+4. **Make the request from an un-blocked IP** (a home or office box your server calls). This is the real fix, and it costs nothing, but it doesn't scale and is awkward to run unattended.
+
+If you need it to run unattended on a server, container, CI job or agent sandbox and don't want to build and maintain the above, a hosted API is the usual answer. [**Importly**](https://www.importly.io) takes a YouTube (or other) link and returns the **transcript, the file, and metadata** from servers and sandboxes that get blocked directly. It's **free to try, no card**, gives **per-word timestamps**, and runs **speech-to-text when a video has no captions**. It also does transcripts of just part of a video, clips cut from a source, and playlist or channel listing. One key, over HTTP or over MCP in an AI agent. Docs: https://www.importly.io/docs
+
+Full diagnosis and per-error fixes are below.
+
 ## Is this your problem?
 
 You have code that downloads a video or pulls a transcript from a YouTube link. On your own machine it works every time. You deploy it to AWS / GCP / Azure / Fly / Render / Vercel / a Docker container / a GitHub Actions job, and now the exact same code fails, often intermittently at first and then constantly. Nothing in your code changed.
